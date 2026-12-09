@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>CYBER SOLDIER ONLINE - Tài Khoản & Lưu Dữ Liệu</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
+        html, body { width: 100vw; height: 100vh; overflow: hidden; background: #090d16; color: #fff; }
+        
+        canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+        /* Màn hình Đăng Nhập / Đăng Ký */
+        #login-screen {
+            position: fixed; inset: 0; background: rgba(9, 13, 22, 0.95);
+            display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50;
+            backdrop-filter: blur(8px);
+        }
+        .auth-box {
+            background: #131c31; border: 1px solid #334155; border-radius: 14px;
+            padding: 28px 32px; width: 370px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+        .auth-tabs { display: flex; gap: 8px; margin: 18px 0; background: #0b1120; padding: 5px; border-radius: 8px; }
+        .auth-tab {
+            flex: 1; padding: 9px; border-radius: 6px; font-weight: bold; font-size: 14px;
+            cursor: pointer; color: #94a3b8; transition: 0.2s;
+        }
+        .auth-tab.active { background: #0284c7; color: #fff; }
+        .auth-input {
+            width: 100%; padding: 12px 15px; font-size: 15px; border-radius: 8px; border: 1px solid #334155;
+            background: #1e293b; color: #fff; margin-bottom: 12px; outline: none; user-select: text;
+        }
+        .auth-input:focus { border-color: #38bdf8; }
+        .btn-main {
+            width: 100%; padding: 13px; font-size: 16px; font-weight: bold; background: #10b981;
+            color: #fff; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; margin-top: 4px;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+        }
+        .btn-main:hover { background: #059669; }
+
+        /* HUD Nổi */
+        #top-left-hud { position: fixed; top: 15px; left: 15px; display: flex; gap: 8px; z-index: 10; flex-wrap: wrap; align-items: center; }
+        .hud-btn {
+            background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: #fff;
+            padding: 8px 13px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px;
+            backdrop-filter: blur(4px); transition: 0.2s;
+        }
+        .hud-btn:hover { border-color: #38bdf8; }
+        .mic-on { background: rgba(16, 185, 129, 0.9) !important; border-color: #34d399 !important; }
+        .mic-muted { background: rgba(220, 38, 38, 0.9) !important; border-color: #f87171 !important; }
+        .profile-badge {
+            background: rgba(15, 23, 42, 0.85); border: 1px solid #0284c7; padding: 7px 13px;
+            border-radius: 8px; font-size: 13px; color: #38bdf8; font-weight: bold;
+        }
+
+        #event-tag {
+            background: #f59e0b; color: #000; padding: 8px 14px; border-radius: 8px;
+            font-weight: bold; display: none; font-size: 13px;
+        }
+
+        #broadcast-banner {
+            position: fixed; top: 65px; left: 50%; transform: translateX(-50%);
+            background: rgba(220, 38, 38, 0.95); color: #fff; padding: 12px 28px;
+            border-radius: 8px; font-weight: bold; border: 2px solid #facc15;
+            display: none; z-index: 20; text-align: center; font-size: 16px;
+            box-shadow: 0 0 25px rgba(220, 38, 38, 0.9);
+        }
+
+        #weapon-bar {
+            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 8px; background: rgba(15, 23, 42, 0.82);
+            padding: 8px 14px; border-radius: 10px; border: 1px solid #334155; z-index: 10;
+            backdrop-filter: blur(4px);
+        }
+        .w-slot {
+            padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: bold;
+            background: #1e293b; color: #94a3b8; cursor: pointer;
+        }
+        .w-slot.active { background: #0284c7; color: #fff; border: 1px solid #38bdf8; }
+
+        #lb-panel {
+            position: fixed; top: 15px; right: 15px; width: 240px;
+            background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 10px; padding: 12px; z-index: 10; backdrop-filter: blur(4px);
+        }
+        #lb-panel h3 { color: #38bdf8; font-size: 14px; margin-bottom: 8px; border-bottom: 1px solid #334155; padding-bottom: 5px; }
+        #lb-list { max-height: 160px; overflow-y: auto; font-size: 13px; }
+        .lb-item { display: flex; justify-content: space-between; padding: 3px 0; }
+
+        #chat-panel {
+            position: fixed; bottom: 18px; left: 15px; width: 300px; height: 190px;
+            background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.8);
+            border-radius: 10px; padding: 10px; display: flex; flex-direction: column; z-index: 10;
+            backdrop-filter: blur(4px);
+        }
+        #chat-logs { flex: 1; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+        .chat-admin { color: #f87171; font-weight: bold; background: rgba(239,68,68,0.18); padding: 3px 6px; border-radius: 4px; }
+        #chat-form { display: flex; gap: 5px; }
+        #chat-form input { flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid #475569; background: rgba(15, 23, 42, 0.9); color: #fff; font-size: 12px; user-select: text; }
+        #chat-form button { padding: 6px 10px; background: #10b981; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+
+<div id="login-screen">
+    <div class="auth-box">
+        <h2 style="color: #38bdf8; font-size: 24px;">⚔️ CYBER SOLDIER ONLINE</h2>
+        <p style="color: #94a3b8; font-size: 12px; margin-top: 4px;">Tự động lưu Điểm số & Súng VIP theo tài khoản</p>
+
+        <div class="auth-tabs">
+            <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Đăng Nhập</div>
+            <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Đăng Ký Mới</div>
+        </div>
+
+        <!-- Form Đăng Nhập -->
+        <div id="form-login">
+            <input type="text" class="auth-input" id="login-user" placeholder="Tên đăng nhập..." onkeydown="if(event.key==='Enter') submitLogin()">
+            <input type="password" class="auth-input" id="login-pass" placeholder="Mật khẩu..." onkeydown="if(event.key==='Enter') submitLogin()">
+            <button class="btn-main" onclick="submitLogin()">ĐĂNG NHẬP & VÀO GAME</button>
+        </div>
+
+        <!-- Form Đăng Ký -->
+        <div id="form-register" style="display: none;">
+            <input type="text" class="auth-input" id="reg-user" placeholder="Tên đăng nhập (viết liền, vd: nam123)" maxlength="16">
+            <input type="text" class="auth-input" id="reg-name" placeholder="Tên nhân vật hiển thị trong game..." maxlength="15">
+            <input type="password" class="auth-input" id="reg-pass" placeholder="Mật khẩu (tối thiểu 4 ký tự)..." onkeydown="if(event.key==='Enter') submitRegister()">
+            <button class="btn-main" style="background: #2563eb;" onclick="submitRegister()">TẠO TÀI KHOẢN & VÀO GAME</button>
+        </div>
+
+        <p id="login-msg" style="color: #f87171; margin-top: 12px; font-size: 13px; font-weight: bold;"></p>
+    </div>
+</div>
+
+<div id="top-left-hud">
+    <div class="profile-badge" id="profile-badge">👤 Đang tải...</div>
+    <button class="hud-btn" id="btn-mic" onclick="toggleMic()">🎙️ Mic [V]: TẮT</button>
+    <button class="hud-btn" id="btn-sound" onclick="toggleSound()">🔊 Âm Thanh: BẬT</button>
+    <button class="hud-btn" onclick="toggleFullscreen()">⛶ Toàn Màn Hình</button>
+    <button class="hud-btn" style="border-color: #ef4444; color: #f87171;" onclick="logoutAccount()">Đăng Xuất</button>
+    <div id="event-tag">🔥 SỰ KIỆN X2 ĐIỂM</div>
+</div>
+
+<div id="broadcast-banner"></div>
+
+<div id="lb-panel">
+    <h3>🏆 BẢNG XẾP HẠNG</h3>
+    <div id="lb-list"></div>
+</div>
+
+<div id="chat-panel">
+    <div id="chat-logs"></div>
+    <form id="chat-form" onsubmit="sendChat(event)">
+        <input type="text" id="chat-input" placeholder="Nhấn Enter để chat..." autocomplete="off">
+        <button type="submit">Gửi</button>
+    </form>
+</div>
+
+<div id="weapon-bar">
+    <div class="w-slot active" id="w-1" onclick="changeWeapon('rifle')">[1] Tiểu Liên AK</div>
+    <div class="w-slot" id="w-2" onclick="changeWeapon('shotgun')">[2] Shotgun 5 Tia</div>
+    <div class="w-slot" id="w-3" onclick="changeWeapon('laser')">[3] Súng Laser</div>
+    <div class="w-slot" id="w-4" style="display:none; color:#facc15;" onclick="changeWeapon('minigun')">[4] VIP Minigun</div>
+</div>
+
+<div id="voice-streams" style="display:none;"></div>
+<canvas id="canvas"></canvas>
+
+<script>
+const socket = io();
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+}
+
+// --- CHUYỂN TAB ĐĂNG NHẬP / ĐĂNG KÝ ---
+function switchAuthTab(tab) {
+    document.getElementById('login-msg').innerText = "";
+    document.getElementById('tab-login').classList.toggle('active', tab === 'login');
+    document.getElementById('tab-register').classList.toggle('active', tab === 'register');
+    document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
+    document.getElementById('form-register').style.display = tab === 'register' ? 'block' : 'none';
+}
+
+function submitLogin() {
+    initAudio();
+    const username = document.getElementById('login-user').value;
+    const password = document.getElementById('login-pass').value;
+    localStorage.setItem('cyber_last_user', username);
+    socket.emit('login', { username, password });
+}
+
+function submitRegister() {
+    initAudio();
+    const username = document.getElementById('reg-user').value;
+    const displayName = document.getElementById('reg-name').value;
+    const password = document.getElementById('reg-pass').value;
+    localStorage.setItem('cyber_last_user', username);
+    socket.emit('register', { username, displayName, password });
+}
+
+function logoutAccount() {
+    location.reload();
+}
+
+// Tự động điền lại tên đăng nhập lần trước cho tiện
+window.addEventListener('DOMContentLoaded', () => {
+    const savedUser = localStorage.getItem('cyber_last_user');
+    if (savedUser) document.getElementById('login-user').value = savedUser;
+});
+
+socket.on('auth_err', (msg) => {
+    document.getElementById('login-msg').innerText = msg;
+    playSound('alert');
+});
+
+// --- HỆ THỐNG VOICE CHAT WEBRTC ---
+let localStream = null;
+let micEnabled = false;
+let forceMutedByAdmin = false;
+const peers = {};
+const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+async function toggleMic() {
+    if (forceMutedByAdmin) {
+        alert("🔇 Bạn đang bị Admin khóa Mic!");
+        return;
+    }
+
+    if (!localStream) {
+        try {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            micEnabled = true;
+            for (let peerId in peers) {
+                localStream.getTracks().forEach(track => peers[peerId].addTrack(track, localStream));
+                const offer = await peers[peerId].createOffer();
+                await peers[peerId].setLocalDescription(offer);
+                socket.emit('webrtc_offer', { to: peerId, offer });
+            }
+        } catch (err) {
+            alert("⚠️ Không thể bật Mic! Hãy kiểm tra quyền Micro trên trình duyệt.");
+            return;
+        }
+    } else {
+        micEnabled = !micEnabled;
+        localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
+    }
+
+    updateMicButton();
+    socket.emit('voice_status', micEnabled);
+}
+
+function updateMicButton() {
+    const btn = document.getElementById('btn-mic');
+    if (forceMutedByAdmin) {
+        btn.innerText = "🔇 Mic: BỊ KHÓA";
+        btn.className = "hud-btn mic-muted";
+    } else if (micEnabled) {
+        btn.innerText = "🎙️ Mic [V]: ĐANG NÓI";
+        btn.className = "hud-btn mic-on";
+    } else {
+        btn.innerText = "🎙️ Mic [V]: TẮT";
+        btn.className = "hud-btn";
+    }
+}
+
+function createPeerConnection(peerId) {
+    if (peers[peerId]) return peers[peerId];
+    const pc = new RTCPeerConnection(rtcConfig);
+    peers[peerId] = pc;
+
+    if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+
+    pc.onicecandidate = (event) => {
+        if (event.candidate) socket.emit('webrtc_ice', { to: peerId, candidate: event.candidate });
+    };
+
+    pc.ontrack = (event) => {
+        let audioEl = document.getElementById('audio_' + peerId);
+        if (!audioEl) {
+            audioEl = document.createElement('audio');
+            audioEl.id = 'audio_' + peerId;
+            audioEl.autoplay = true;
+            document.getElementById('voice-streams').appendChild(audioEl);
+        }
+        audioEl.srcObject = event.streams[0];
+    };
+    return pc;
+}
+
+socket.on('peer_joined', async (peerId) => {
+    const pc = createPeerConnection(peerId);
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    socket.emit('webrtc_offer', { to: peerId, offer });
+});
+socket.on('webrtc_offer', async ({ from, offer }) => {
+    const pc = createPeerConnection(from);
+    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+    const answer = await pc.createAnswer();
+    await pc.setLocalDescription(answer);
+    socket.emit('webrtc_answer', { to: from, answer });
+});
+socket.on('webrtc_answer', async ({ from, answer }) => {
+    if (peers[from]) await peers[from].setRemoteDescription(new RTCSessionDescription(answer));
+});
+socket.on('webrtc_ice', async ({ from, candidate }) => {
+    if (peers[from] && candidate) await peers[from].addIceCandidate(new RTCIceCandidate(candidate)).catch(() => {});
+});
+socket.on('peer_left', (peerId) => {
+    if (peers[peerId]) { peers[peerId].close(); delete peers[peerId]; }
+    const audioEl = document.getElementById('audio_' + peerId);
+    if (audioEl) audioEl.remove();
+});
+socket.on('force_mute', (isMuted) => {
+    forceMutedByAdmin = isMuted;
+    if (isMuted && localStream) { micEnabled = false; localStream.getAudioTracks().forEach(t => t.enabled = false); }
+    updateMicButton();
+});
+
+// --- ÂM THANH SÚNG & NỔ ---
+let soundEnabled = true;
+let audioCtx = null;
+
+function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('btn-sound').innerText = soundEnabled ? "🔊 Âm Thanh: BẬT" : "🔇 Âm Thanh: TẮT";
+}
+
+function playSound(type) {
+    if (!soundEnabled || !audioCtx) return;
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    if (type === 'rifle') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(60, now + 0.08);
+        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.08);
+    } else if (type === 'shotgun') {
+        osc.type = 'square'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(30, now + 0.22);
+        gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.22);
+    } else if (type === 'laser') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(1100, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
+        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.start(now); osc.stop(now + 0.16);
+    } else if (type === 'minigun') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(420, now); osc.frequency.exponentialRampToValueAtTime(80, now + 0.06);
+        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.06);
+    } else if (type === 'pickup') {
+        osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(780, now + 0.06);
+        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
+    } else if (type === 'explosion') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(20, now + 0.4);
+        gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+        osc.start(now); osc.stop(now + 0.4);
+    } else if (type === 'alert') {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(880, now + 0.12);
+        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+    }
+}
+
+// --- LOGIC GAME & RENDER ---
+let myId = null;
+let walls = [];
+let MAP_W = 2400;
+let MAP_H = 1800;
+let camera = { x: 0, y: 0 };
+let gameState = { players: {}, crates: [], bullets: [], boss: null };
+let flashes = {};
+let particles = [];
+const keys = { up: false, down: false, left: false, right: false };
+const mouse = { x: 0, y: 0, down: false };
+
+socket.on('joined', (data) => {
+    myId = data.id;
+    walls = data.walls;
+    MAP_W = data.mapW;
+    MAP_H = data.mapH;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('event-tag').style.display = data.doubleScore ? 'block' : 'none';
+    document.getElementById('profile-badge').innerText = `👤 ${data.userInfo.displayName} (@${data.userInfo.username}) | 💾 Đã lưu`;
+
+    if (data.hasVipGun) {
+        document.getElementById('w-4').style.display = 'block';
+        changeWeapon('minigun');
+    }
+    playSound('pickup');
+});
+
+socket.on('kicked', (reason) => {
+    myId = null;
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('login-msg').innerText = reason;
+    playSound('alert');
+});
+
+socket.on('state', (s) => {
+    gameState = s;
+    const sorted = Object.values(s.players).sort((a, b) => b.score - a.score);
+    document.getElementById('lb-list').innerHTML = sorted.map((p, idx) => `
+        <div class="lb-item" style="color: ${p.id === myId ? '#38bdf8' : '#fff'}">
+            <span>#${idx + 1} ${p.name} ${p.talking ? '🎙️' : ''} ${p.frozen ? '❄️' : ''}</span>
+            <b>${p.score}</b>
+        </div>
+    `).join('');
+});
+
+socket.on('shoot_fx', (data) => {
+    flashes[data.id] = 3;
+    const me = gameState.players[myId];
+    if (me && Math.hypot(data.x - me.x, data.y - me.y) < 900) playSound(data.weapon);
+});
+socket.on('hit_fx', (data) => {
+    for (let i = 0; i < 5; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = Math.random() * 3 + 1;
+        particles.push({ x: data.x, y: data.y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, color: data.color, life: 14 });
+    }
+});
+socket.on('kill_fx', (data) => {
+    const me = gameState.players[myId];
+    if (me && Math.hypot(data.x - me.x, data.y - me.y) < 1100) playSound('explosion');
+    for (let i = 0; i < 22; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = Math.random() * 6 + 1;
+        particles.push({ x: data.x, y: data.y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, color: i % 2 === 0 ? '#facc15' : '#ef4444', life: 28 });
+    }
+});
+socket.on('sfx', (data) => playSound(data.type));
+socket.on('x2_status', (st) => document.getElementById('event-tag').style.display = st ? 'block' : 'none');
+socket.on('unlock_vip', () => {
+    document.getElementById('w-4').style.display = 'block';
+    changeWeapon('minigun');
+    playSound('alert');
+});
+socket.on('banner', (msg) => {
+    playSound('alert');
+    const b = document.getElementById('broadcast-banner');
+    b.innerText = "📢 " + msg;
+    b.style.display = 'block';
+    setTimeout(() => b.style.display = 'none', 5000);
+});
+socket.on('chat', (data) => {
+    const box = document.getElementById('chat-logs');
+    const div = document.createElement('div');
+    if (data.isAdmin) { div.className = 'chat-admin'; div.innerText = `[${data.sender}]: ${data.text}`; }
+    else { div.innerHTML = `<b style="color:#38bdf8">${data.sender}:</b> ${data.text}`; }
+    box.appendChild(div);
+    box.scrollTop = box.scrollHeight;
+});
+
+function sendChat(e) {
+    e.preventDefault();
+    const inp = document.getElementById('chat-input');
+    if (inp.value.trim()) { socket.emit('chat', inp.value); inp.value = ''; }
+    inp.blur();
+}
+
+function changeWeapon(w) {
+    socket.emit('switch_weapon', w);
+    document.querySelectorAll('.w-slot').forEach(el => el.classList.remove('active'));
+    const map = { rifle: 'w-1', shotgun: 'w-2', laser: 'w-3', minigun: 'w-4' };
+    if (document.getElementById(map[w])) document.getElementById(map[w]).classList.add('active');
+}
+
+window.addEventListener('keydown', e => {
+    if (document.activeElement.tagName === 'INPUT') return;
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
+    if (e.code === 'KeyV') toggleMic();
+    if (e.code === 'Digit1') changeWeapon('rifle');
+    if (e.code === 'Digit2') changeWeapon('shotgun');
+    if (e.code === 'Digit3') changeWeapon('laser');
+    if (e.code === 'Digit4') changeWeapon('minigun');
+});
+window.addEventListener('keyup', e => {
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = false;
+    if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = false;
+    if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
+});
+window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+window.addEventListener('mousedown', (e) => { if (e.target === canvas) { initAudio(); mouse.down = true; } });
+window.addEventListener('mouseup', () => mouse.down = false);
+
+setInterval(() => {
+    const me = gameState.players[myId];
+    if (!me) return;
+    const angle = Math.atan2((mouse.y + camera.y) - me.y, (mouse.x + camera.x) - me.x);
+    socket.emit('input', { ...keys, angle });
+    if (mouse.down) socket.emit('shoot');
+}, 33);
+
+function drawSoldier(p) {
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(-20, -34, 40, 5);
+    ctx.fillStyle = p.hp > 35 ? '#22c55e' : '#ef4444';
+    ctx.fillRect(-20, -34, 40 * (p.hp / 100), 5);
+
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+    ctx.fillText(`${p.name} (${p.score})`, 0, -40);
+    
+    if (p.talking) {
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('🔊 Đang nói...', 0, -55);
+    } else if (p.muted) {
+        ctx.fillStyle = '#f87171';
+        ctx.fillText('🔇 Bị khóa Mic', 0, -55);
+    }
+
+    if (p.frozen) ctx.fillText('❄️ ĐÓNG BĂNG', 0, 36);
+
+    ctx.rotate(p.angle);
+
+    ctx.fillStyle = '#334155'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+    ctx.fillRect(-17, -10, 8, 20); ctx.strokeRect(-17, -10, 8, 20);
+
+    ctx.beginPath(); ctx.ellipse(-2, 0, 13, 16, 0, 0, Math.PI * 2);
+    ctx.fillStyle = p.frozen ? '#7dd3fc' : p.color;
+    ctx.fill(); ctx.stroke();
+
+    if (p.weapon === 'rifle') {
+        ctx.fillStyle = '#475569'; ctx.fillRect(6, -3, 22, 6);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(2, -3, 7, 6);
+    } else if (p.weapon === 'shotgun') {
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(5, -4.5, 20, 9);
+        ctx.fillStyle = '#b45309'; ctx.fillRect(12, -4.5, 7, 9);
+    } else if (p.weapon === 'laser') {
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(5, -4, 23, 8);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(10, -2, 16, 4);
+    } else if (p.weapon === 'minigun') {
+        ctx.fillStyle = '#facc15'; ctx.fillRect(5, -6, 24, 12);
+    }
+
+    if (flashes[p.id] > 0) {
+        flashes[p.id]--;
+        ctx.fillStyle = p.weapon === 'laser' ? '#38bdf8' : '#fef08a';
+        ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(40, -8); ctx.lineTo(35, 0); ctx.lineTo(40, 8); ctx.closePath(); ctx.fill();
+    }
+
+    ctx.fillStyle = '#fcd34d';
+    ctx.beginPath(); ctx.arc(10, 5, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(18, -4, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.stroke();
+    ctx.fillStyle = p.id === myId ? '#38bdf8' : '#f87171';
+    ctx.fillRect(5, -6, 5, 12);
+
+    ctx.restore();
+}
+
+function drawMinimap() {
+    const mw = 180, mh = 135;
+    const mx = canvas.width - mw - 15;
+    const my = canvas.height - mh - 18;
+    const sx = mw / MAP_W;
+    const sy = mh / MAP_H;
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(mx, my, mw, mh);
+    ctx.strokeRect(mx, my, mw, mh);
+
+    ctx.fillStyle = '#475569';
+    walls.forEach(w => ctx.fillRect(mx + w.x * sx, my + w.y * sy, w.w * sx, w.h * sy));
+
+    gameState.crates.forEach(c => {
+        ctx.fillStyle = c.isGold ? '#facc15' : '#10b981';
+        ctx.fillRect(mx + c.x * sx - 1.5, my + c.y * sy - 1.5, 3, 3);
+    });
+
+    if (gameState.boss) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(mx + gameState.boss.x * sx, my + gameState.boss.y * sy, 5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    Object.values(gameState.players).forEach(p => {
+        ctx.fillStyle = p.id === myId ? '#38bdf8' : '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(mx + p.x * sx, my + p.y * sy, p.id === myId ? 3.5 : 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+
+    ctx.restore();
+}
+
+function render() {
+    requestAnimationFrame(render);
+    ctx.fillStyle = '#0b101b';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    const me = gameState.players[myId];
+    if (me) {
+        camera.x = me.x - canvas.width / 2;
+        camera.y = me.y - canvas.height / 2;
+    }
+
+    ctx.save();
+    ctx.translate(-camera.x, -camera.y);
+
+    ctx.fillStyle = '#131b2e';
+    ctx.fillRect(0, 0, MAP_W, MAP_H);
+
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= MAP_W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, MAP_H); ctx.stroke(); }
+    for (let y = 0; y <= MAP_H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(MAP_W, y); ctx.stroke(); }
+
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(0, 0, MAP_W, MAP_H);
+
+    walls.forEach(w => {
+        ctx.fillStyle = '#334155'; ctx.fillRect(w.x, w.y, w.w, w.h);
+        ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h);
+    });
+
+    gameState.crates.forEach(c => {
+        ctx.fillStyle = c.isGold ? '#facc15' : '#10b981';
+        ctx.fillRect(c.x - 10, c.y - 10, 20, 20);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(c.x - 10, c.y - 10, 20, 20);
+        ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center';
+        ctx.fillText(c.isGold ? '$' : '+', c.x, c.y + 4);
+    });
+
+    Object.values(gameState.players).forEach(p => drawSoldier(p));
+
+    if (gameState.boss) {
+        const b = gameState.boss;
+        ctx.save(); ctx.translate(b.x, b.y);
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(-40, -52, 80, 8);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(-40, -52, 80 * (b.hp / b.maxHp), 8);
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(`👹 BOSS CƠ KHÍ (${b.hp})`, 0, -58);
+        ctx.rotate(b.angle);
+        ctx.fillStyle = '#475569'; ctx.fillRect(10, -22, 36, 10); ctx.fillRect(10, 12, 36, 10);
+        ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2);
+        ctx.fillStyle = '#991b1b'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#facc15'; ctx.stroke();
+        ctx.restore();
+    }
+
+    gameState.bullets.forEach(b => {
+        ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fillStyle = b.color; ctx.fill();
+    });
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.x += pt.vx; pt.y += pt.vy; pt.life--;
+        ctx.globalAlpha = pt.life / 28;
+        ctx.fillStyle = pt.color;
+        ctx.fillRect(pt.x, pt.y, 4, 4);
+        ctx.globalAlpha = 1;
+        if (pt.life <= 0) particles.splice(i, 1);
+    }
+
+    ctx.restore();
+    if (myId) drawMinimap();
+}
+render();
+</script>
+</body>
+</html>
