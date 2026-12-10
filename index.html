@@ -2,165 +2,290 @@
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
-    <title>CYBER SOLDIER ONLINE - Tài Khoản & Lưu Dữ Liệu</title>
+    <title>CYBER SOLDIER ONLINE</title>
     <script src="/socket.io/socket.io.js"></script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; user-select: none; }
-        html, body { width: 100vw; height: 100vh; overflow: hidden; background: #090d16; color: #fff; }
-        
+        html, body { width: 100vw; height: 100vh; overflow: hidden; background: #070b14; color: #fff; }
         canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
 
-        /* Màn hình Đăng Nhập / Đăng Ký */
-        #login-screen {
-            position: fixed; inset: 0; background: rgba(9, 13, 22, 0.95);
-            display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 50;
-            backdrop-filter: blur(8px);
+        /* --- MÀN HÌNH ĐĂNG NHẬP --- */
+        #auth-screen {
+            position: fixed; inset: 0; background: radial-gradient(circle at center, #111b33 0%, #070b14 100%);
+            display: flex; justify-content: center; align-items: center; z-index: 60;
         }
         .auth-box {
-            background: #131c31; border: 1px solid #334155; border-radius: 14px;
-            padding: 28px 32px; width: 370px; box-shadow: 0 20px 50px rgba(0,0,0,0.6);
-            text-align: center;
+            background: rgba(19, 28, 49, 0.95); border: 1px solid #334155; border-radius: 16px;
+            padding: 30px; width: 370px; box-shadow: 0 25px 60px rgba(0,0,0,0.7); text-align: center;
         }
-        .auth-tabs { display: flex; gap: 8px; margin: 18px 0; background: #0b1120; padding: 5px; border-radius: 8px; }
-        .auth-tab {
-            flex: 1; padding: 9px; border-radius: 6px; font-weight: bold; font-size: 14px;
-            cursor: pointer; color: #94a3b8; transition: 0.2s;
-        }
+        .auth-tabs { display: flex; gap: 6px; margin: 18px 0; background: #0b1120; padding: 5px; border-radius: 8px; }
+        .auth-tab { flex: 1; padding: 9px; border-radius: 6px; font-weight: bold; font-size: 13px; cursor: pointer; color: #94a3b8; }
         .auth-tab.active { background: #0284c7; color: #fff; }
         .auth-input {
-            width: 100%; padding: 12px 15px; font-size: 15px; border-radius: 8px; border: 1px solid #334155;
+            width: 100%; padding: 12px 14px; font-size: 14px; border-radius: 8px; border: 1px solid #334155;
             background: #1e293b; color: #fff; margin-bottom: 12px; outline: none; user-select: text;
         }
-        .auth-input:focus { border-color: #38bdf8; }
-        .btn-main {
-            width: 100%; padding: 13px; font-size: 16px; font-weight: bold; background: #10b981;
-            color: #fff; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; margin-top: 4px;
-            box-shadow: 0 0 20px rgba(16, 185, 129, 0.35);
+        .btn-primary {
+            width: 100%; padding: 13px; font-size: 15px; font-weight: bold; background: #10b981;
+            color: #fff; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s;
         }
-        .btn-main:hover { background: #059669; }
+        .btn-primary:hover { background: #059669; }
 
-        /* HUD Nổi */
-        #top-left-hud { position: fixed; top: 15px; left: 15px; display: flex; gap: 8px; z-index: 10; flex-wrap: wrap; align-items: center; }
-        .hud-btn {
-            background: rgba(15, 23, 42, 0.85); border: 1px solid #334155; color: #fff;
-            padding: 8px 13px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px;
-            backdrop-filter: blur(4px); transition: 0.2s;
+        /* --- SẢNH CHỜ CHUYÊN NGHIỆP (LOBBY) --- */
+        #lobby-screen {
+            position: fixed; inset: 0; background: radial-gradient(circle at 50% 45%, #162240 0%, #070b14 100%);
+            display: none; flex-direction: column; justify-content: space-between; padding: 20px 28px; z-index: 40;
         }
-        .hud-btn:hover { border-color: #38bdf8; }
-        .mic-on { background: rgba(16, 185, 129, 0.9) !important; border-color: #34d399 !important; }
-        .mic-muted { background: rgba(220, 38, 38, 0.9) !important; border-color: #f87171 !important; }
-        .profile-badge {
-            background: rgba(15, 23, 42, 0.85); border: 1px solid #0284c7; padding: 7px 13px;
-            border-radius: 8px; font-size: 13px; color: #38bdf8; font-weight: bold;
+        .lobby-top { display: flex; justify-content: space-between; align-items: center; }
+        .profile-card {
+            display: flex; align-items: center; gap: 14px; background: rgba(15, 23, 42, 0.85);
+            border: 1px solid #334155; padding: 10px 18px; border-radius: 12px;
         }
+        .coin-pill {
+            background: rgba(245, 158, 11, 0.15); border: 1px solid #f59e0b; color: #facc15;
+            padding: 8px 16px; border-radius: 20px; font-weight: bold; font-size: 15px;
+        }
+        .lobby-nav { display: flex; gap: 10px; }
+        .nav-btn {
+            background: rgba(15, 23, 42, 0.9); border: 1px solid #334155; color: #e2e8f0;
+            padding: 10px 16px; border-radius: 10px; font-weight: bold; font-size: 13px; cursor: pointer; transition: 0.2s;
+        }
+        .nav-btn:hover { border-color: #38bdf8; color: #38bdf8; }
 
-        #event-tag {
-            background: #f59e0b; color: #000; padding: 8px 14px; border-radius: 8px;
-            font-weight: bold; display: none; font-size: 13px;
+        /* Khu vực giữa Sảnh: Hiển thị nhân vật & Chọn chế độ */
+        .lobby-center { display: flex; align-items: center; justify-content: space-around; flex: 1; gap: 20px; }
+        .char-showcase {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 20px; padding: 28px; width: 320px; text-align: center;
         }
+        .mode-panel { display: flex; flex-direction: column; gap: 16px; width: 360px; }
+        .mode-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); border: 2px solid #334155;
+            border-radius: 14px; padding: 20px; cursor: pointer; transition: 0.25s; text-align: left;
+        }
+        .mode-card:hover { border-color: #38bdf8; transform: translateY(-3px); box-shadow: 0 12px 30px rgba(2, 132, 199, 0.25); }
+        .mode-card.solo:hover { border-color: #f59e0b; box-shadow: 0 12px 30px rgba(245, 158, 11, 0.25); }
+
+        /* Cửa sổ Modal (Shop, Hồ sơ, Hướng dẫn) */
+        .modal-overlay {
+            position: fixed; inset: 0; background: rgba(7, 11, 20, 0.85); backdrop-filter: blur(6px);
+            display: none; justify-content: center; align-items: center; z-index: 70;
+        }
+        .modal-box {
+            background: #131c31; border: 1px solid #334155; border-radius: 16px; padding: 24px;
+            width: 680px; max-width: 92vw; max-height: 85vh; overflow-y: auto;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 12px; margin-bottom: 16px; }
+        .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+        .shop-item {
+            background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px;
+            display: flex; flex-direction: column; justify-content: space-between; gap: 8px;
+        }
+        .shop-item.equipped { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+        .btn-buy { padding: 8px; border-radius: 6px; border: none; font-weight: bold; cursor: pointer; font-size: 12px; background: #0284c7; color: #fff; }
+        .btn-buy.owned { background: #334155; color: #e2e8f0; }
+        .btn-buy.active { background: #10b981; color: #fff; }
+
+        /* --- GIAO DIỆN TRONG TRẬN TỐI GIẢN --- */
+        #game-hud { display: none; }
+
+        /* Cụm tiện ích nhỏ gọn xếp dọc/ngang ở góc trên bên phải */
+        #mini-utils {
+            position: fixed; top: 14px; right: 14px; display: flex; gap: 8px; z-index: 15;
+            background: rgba(15, 23, 42, 0.72); padding: 6px 10px; border-radius: 12px;
+            border: 1px solid rgba(51, 65, 85, 0.8); backdrop-filter: blur(4px);
+        }
+        .icon-btn {
+            width: 36px; height: 36px; border-radius: 8px; border: 1px solid #334155;
+            background: #1e293b; color: #fff; font-size: 16px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; transition: 0.2s;
+        }
+        .icon-btn:hover { border-color: #38bdf8; transform: scale(1.06); }
+        .icon-btn.mic-on { background: #10b981; border-color: #34d399; }
+        .icon-btn.mic-muted { background: #dc2626; border-color: #f87171; }
+        .icon-btn.exit { border-color: #ef4444; color: #f87171; }
 
         #broadcast-banner {
-            position: fixed; top: 65px; left: 50%; transform: translateX(-50%);
-            background: rgba(220, 38, 38, 0.95); color: #fff; padding: 12px 28px;
-            border-radius: 8px; font-weight: bold; border: 2px solid #facc15;
-            display: none; z-index: 20; text-align: center; font-size: 16px;
-            box-shadow: 0 0 25px rgba(220, 38, 38, 0.9);
+            position: fixed; top: 62px; left: 50%; transform: translateX(-50%);
+            background: rgba(220, 38, 38, 0.92); color: #fff; padding: 10px 24px;
+            border-radius: 8px; font-weight: bold; border: 1px solid #facc15;
+            display: none; z-index: 25; font-size: 14px;
         }
 
-        #weapon-bar {
-            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
-            display: flex; gap: 8px; background: rgba(15, 23, 42, 0.82);
-            padding: 8px 14px; border-radius: 10px; border: 1px solid #334155; z-index: 10;
-            backdrop-filter: blur(4px);
-        }
-        .w-slot {
-            padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: bold;
-            background: #1e293b; color: #94a3b8; cursor: pointer;
-        }
-        .w-slot.active { background: #0284c7; color: #fff; border: 1px solid #38bdf8; }
-
-        #lb-panel {
-            position: fixed; top: 15px; right: 15px; width: 240px;
-            background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.8);
-            border-radius: 10px; padding: 12px; z-index: 10; backdrop-filter: blur(4px);
-        }
-        #lb-panel h3 { color: #38bdf8; font-size: 14px; margin-bottom: 8px; border-bottom: 1px solid #334155; padding-bottom: 5px; }
-        #lb-list { max-height: 160px; overflow-y: auto; font-size: 13px; }
-        .lb-item { display: flex; justify-content: space-between; padding: 3px 0; }
-
+        /* Khung Chat duy nhất bên trái */
         #chat-panel {
-            position: fixed; bottom: 18px; left: 15px; width: 300px; height: 190px;
-            background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(51, 65, 85, 0.8);
-            border-radius: 10px; padding: 10px; display: flex; flex-direction: column; z-index: 10;
+            position: fixed; bottom: 16px; left: 16px; width: 280px; height: 175px;
+            background: rgba(15, 23, 42, 0.65); border: 1px solid rgba(51, 65, 85, 0.7);
+            border-radius: 10px; padding: 8px; display: flex; flex-direction: column; z-index: 10;
             backdrop-filter: blur(4px);
         }
-        #chat-logs { flex: 1; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
-        .chat-admin { color: #f87171; font-weight: bold; background: rgba(239,68,68,0.18); padding: 3px 6px; border-radius: 4px; }
-        #chat-form { display: flex; gap: 5px; }
-        #chat-form input { flex: 1; padding: 6px 8px; border-radius: 6px; border: 1px solid #475569; background: rgba(15, 23, 42, 0.9); color: #fff; font-size: 12px; user-select: text; }
-        #chat-form button { padding: 6px 10px; background: #10b981; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; }
+        #chat-logs { flex: 1; overflow-y: auto; font-size: 12px; display: flex; flex-direction: column; gap: 3px; margin-bottom: 5px; }
+        .chat-admin { color: #facc15; font-weight: bold; }
+        #chat-form { display: flex; gap: 4px; }
+        #chat-form input { flex: 1; padding: 5px 8px; border-radius: 6px; border: 1px solid #475569; background: rgba(15, 23, 42, 0.85); color: #fff; font-size: 12px; user-select: text; }
+        #chat-form button { padding: 5px 10px; background: #0284c7; border: none; border-radius: 6px; color: #fff; font-weight: bold; cursor: pointer; font-size: 12px; }
+
+        /* Thanh đổi súng gọn dưới đáy */
+        #weapon-bar {
+            position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+            display: flex; gap: 6px; background: rgba(15, 23, 42, 0.72);
+            padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(51, 65, 85, 0.8); z-index: 10;
+        }
+        .w-slot { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: bold; background: #1e293b; color: #94a3b8; cursor: pointer; }
+        .w-slot.active { background: #0284c7; color: #fff; }
     </style>
 </head>
 <body>
 
-<div id="login-screen">
+<!-- 1. MÀN HÌNH ĐĂNG NHẬP -->
+<div id="auth-screen">
     <div class="auth-box">
-        <h2 style="color: #38bdf8; font-size: 24px;">⚔️ CYBER SOLDIER ONLINE</h2>
-        <p style="color: #94a3b8; font-size: 12px; margin-top: 4px;">Tự động lưu Điểm số & Súng VIP theo tài khoản</p>
-
+        <h2 style="color: #38bdf8; font-size: 24px;">⚔️ CYBER SOLDIER</h2>
+        <p style="color: #94a3b8; font-size: 12px; margin-top: 4px;">Đấu Trường Trực Tuyến & Săn Boss</p>
         <div class="auth-tabs">
             <div class="auth-tab active" id="tab-login" onclick="switchAuthTab('login')">Đăng Nhập</div>
             <div class="auth-tab" id="tab-register" onclick="switchAuthTab('register')">Đăng Ký Mới</div>
         </div>
-
-        <!-- Form Đăng Nhập -->
         <div id="form-login">
             <input type="text" class="auth-input" id="login-user" placeholder="Tên đăng nhập..." onkeydown="if(event.key==='Enter') submitLogin()">
             <input type="password" class="auth-input" id="login-pass" placeholder="Mật khẩu..." onkeydown="if(event.key==='Enter') submitLogin()">
-            <button class="btn-main" onclick="submitLogin()">ĐĂNG NHẬP & VÀO GAME</button>
+            <button class="btn-primary" onclick="submitLogin()">VÀO SẢNH CHÍNH</button>
         </div>
-
-        <!-- Form Đăng Ký -->
         <div id="form-register" style="display: none;">
-            <input type="text" class="auth-input" id="reg-user" placeholder="Tên đăng nhập (viết liền, vd: nam123)" maxlength="16">
-            <input type="text" class="auth-input" id="reg-name" placeholder="Tên nhân vật hiển thị trong game..." maxlength="15">
+            <input type="text" class="auth-input" id="reg-user" placeholder="Tên đăng nhập (viết liền)..." maxlength="16">
+            <input type="text" class="auth-input" id="reg-name" placeholder="Tên nhân vật trong game..." maxlength="15">
             <input type="password" class="auth-input" id="reg-pass" placeholder="Mật khẩu (tối thiểu 4 ký tự)..." onkeydown="if(event.key==='Enter') submitRegister()">
-            <button class="btn-main" style="background: #2563eb;" onclick="submitRegister()">TẠO TÀI KHOẢN & VÀO GAME</button>
+            <button class="btn-primary" style="background: #2563eb;" onclick="submitRegister()">TẠO TÀI KHOẢN (+200 XU)</button>
         </div>
-
-        <p id="login-msg" style="color: #f87171; margin-top: 12px; font-size: 13px; font-weight: bold;"></p>
+        <p id="auth-msg" style="color: #f87171; margin-top: 12px; font-size: 13px; font-weight: bold;"></p>
     </div>
 </div>
 
-<div id="top-left-hud">
-    <div class="profile-badge" id="profile-badge">👤 Đang tải...</div>
-    <button class="hud-btn" id="btn-mic" onclick="toggleMic()">🎙️ Mic [V]: TẮT</button>
-    <button class="hud-btn" id="btn-sound" onclick="toggleSound()">🔊 Âm Thanh: BẬT</button>
-    <button class="hud-btn" onclick="toggleFullscreen()">⛶ Toàn Màn Hình</button>
-    <button class="hud-btn" style="border-color: #ef4444; color: #f87171;" onclick="logoutAccount()">Đăng Xuất</button>
-    <div id="event-tag">🔥 SỰ KIỆN X2 ĐIỂM</div>
+<!-- 2. SẢNH CHỜ CHUYÊN NGHIỆP (LOBBY) -->
+<div id="lobby-screen">
+    <div class="lobby-top">
+        <div class="profile-card">
+            <div>
+                <div style="font-weight: bold; font-size: 16px; color: #38bdf8;" id="lobby-display-name">Chiến Binh</div>
+                <div style="font-size: 12px; color: #94a3b8;" id="lobby-username">@user</div>
+            </div>
+            <button class="nav-btn" style="padding: 6px 10px; font-size: 12px;" onclick="openModal('modal-profile')">✏️ Đổi Tên</button>
+        </div>
+
+        <div class="coin-pill">💰 <span id="lobby-coins">0</span> XU</div>
+
+        <div class="lobby-nav">
+            <button class="nav-btn" onclick="openModal('modal-shop')">🛒 Cửa Hàng (Nhân Vật & Súng)</button>
+            <button class="nav-btn" onclick="openModal('modal-guide')">📖 Hướng Dẫn Chơi</button>
+            <button class="nav-btn" style="border-color: #ef4444; color: #f87171;" onclick="location.reload()">Đăng Xuất</button>
+        </div>
+    </div>
+
+    <div class="lobby-center">
+        <!-- Khu vực xem trước nhân vật -->
+        <div class="char-showcase">
+            <canvas id="preview-canvas" width="140" height="140" style="width:140px; height:140px;"></canvas>
+            <h3 id="showcase-char-name" style="color: #38bdf8; margin-top: 10px;">Tân Binh</h3>
+            <p id="showcase-weapon-name" style="color: #facc15; font-size: 13px; margin-top: 4px;">Vũ khí: Tiểu Liên AK</p>
+            <p id="lobby-toast" style="color: #34d399; font-size: 12px; margin-top: 10px; min-height: 18px;"></p>
+        </div>
+
+        <!-- Chọn chế độ chơi -->
+        <div class="mode-panel">
+            <div class="mode-card" onclick="startWorldMode()">
+                <div style="font-size: 19px; font-weight: bold; color: #38bdf8;">🌍 KÊNH THẾ GIỚI (SĂN BOSS)</div>
+                <p style="font-size: 13px; color: #94a3b8; margin-top: 6px;">Đấu tự do không giới hạn người chơi. Săn Boss Cơ Khí, Hỏa Ngục, Băng Giá và nhặt hòm vàng để cày Xu.</p>
+            </div>
+
+            <div class="mode-card solo" id="btn-solo-card" onclick="toggleSoloQueue()">
+                <div style="font-size: 19px; font-weight: bold; color: #facc15;" id="solo-title">⚔️ GHÉP TRẬN SOLO (1v1)</div>
+                <p style="font-size: 13px; color: #94a3b8; margin-top: 6px;" id="solo-desc">Đấu trường tay đôi công bằng. Ai hạ gục đối thủ 3 mạng trước sẽ thắng trận và nhận +500 Xu.</p>
+            </div>
+        </div>
+    </div>
+
+    <div style="text-align: center; color: #64748b; font-size: 12px;">
+        Mẹo: Kiếm Xu trong trận để mua Nhân vật mới tăng Máu/Tốc độ và mở khóa Súng VIP!
+    </div>
 </div>
 
-<div id="broadcast-banner"></div>
+<!-- MODAL CỬA HÀNG -->
+<div class="modal-overlay" id="modal-shop">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>🛒 CỬA HÀNG TRANG BỊ (Số dư: <span id="shop-coins" style="color:#facc15">0</span> Xu)</h3>
+            <button class="nav-btn" onclick="closeModal('modal-shop')">✕ Đóng</button>
+        </div>
+        <h4 style="color: #38bdf8; margin-bottom: 6px;">1. Lớp Nhân Vật (Thay đổi Máu & Tốc độ chạy)</h4>
+        <div class="shop-grid" id="shop-chars-list"></div>
 
-<div id="lb-panel">
-    <h3>🏆 BẢNG XẾP HẠNG</h3>
-    <div id="lb-list"></div>
+        <h4 style="color: #facc15; margin: 18px 0 6px;">2. Kho Vũ Khí (Mở khóa dùng vĩnh viễn)</h4>
+        <div class="shop-grid" id="shop-weapons-list"></div>
+    </div>
 </div>
 
-<div id="chat-panel">
-    <div id="chat-logs"></div>
-    <form id="chat-form" onsubmit="sendChat(event)">
-        <input type="text" id="chat-input" placeholder="Nhấn Enter để chat..." autocomplete="off">
-        <button type="submit">Gửi</button>
-    </form>
+<!-- MODAL ĐỔI TÊN / THÔNG TIN TÀI KHOẢN -->
+<div class="modal-overlay" id="modal-profile">
+    <div class="modal-box" style="width: 420px;">
+        <div class="modal-header">
+            <h3>👤 THÔNG TIN TÀI KHOẢN</h3>
+            <button class="nav-btn" onclick="closeModal('modal-profile')">✕ Đóng</button>
+        </div>
+        <p style="font-size: 13px; color: #94a3b8; margin-bottom: 10px;">Tên đăng nhập cố định: <b id="prof-user" style="color:#fff"></b></p>
+        <label style="font-size: 13px; display: block; margin-bottom: 6px;">Đổi tên nhân vật hiển thị:</label>
+        <input type="text" class="auth-input" id="new-display-name" maxlength="15" placeholder="Nhập tên mới...">
+        <button class="btn-primary" onclick="submitChangeName()">LƯU TÊN MỚI</button>
+    </div>
 </div>
 
-<div id="weapon-bar">
-    <div class="w-slot active" id="w-1" onclick="changeWeapon('rifle')">[1] Tiểu Liên AK</div>
-    <div class="w-slot" id="w-2" onclick="changeWeapon('shotgun')">[2] Shotgun 5 Tia</div>
-    <div class="w-slot" id="w-3" onclick="changeWeapon('laser')">[3] Súng Laser</div>
-    <div class="w-slot" id="w-4" style="display:none; color:#facc15;" onclick="changeWeapon('minigun')">[4] VIP Minigun</div>
+<!-- MODAL HƯỚNG DẪN CHƠI -->
+<div class="modal-overlay" id="modal-guide">
+    <div class="modal-box" style="width: 520px;">
+        <div class="modal-header">
+            <h3>📖 HƯỚNG DẪN CHƠI GAME</h3>
+            <button class="nav-btn" onclick="closeModal('modal-guide')">✕ Đóng</button>
+        </div>
+        <div style="font-size: 14px; line-height: 1.7; color: #e2e8f0;">
+            <p><b>• Di chuyển:</b> Dùng các phím <b>W, A, S, D</b> hoặc <b>4 phím Mũi tên</b>.</p>
+            <p><b>• Ngắm & Bắn:</b> Di chuyển chuột để xoay hướng nòng súng, giữ <b>Chuột Trái</b> để bắn.</p>
+            <p><b>• Đổi vũ khí nhanh:</b> Nhấn phím số <b>1, 2, 3, 4, 5</b> hoặc bấm trực tiếp vào thanh súng bên dưới.</p>
+            <p><b>• Nói chuyện Voice Mic:</b> Bấm biểu tượng <b>🎙️</b> ở góc trên bên phải (hoặc nhấn phím <b>V</b>) để bật/tắt micro.</p>
+            <p><b>• Cách kiếm Xu nâng cấp:</b></p>
+            <ul style="margin-left: 20px; color: #facc15;">
+                <li>Nhặt hòm tiếp tế xanh (+25 Xu) & hòm vàng (+100 Xu).</li>
+                <li>Hạ gục người chơi khác (+150 Xu/mạng).</li>
+                <li>Tiêu diệt Boss Cơ Khí (+600 Xu), Boss Hỏa Ngục (+900 Xu), Boss Băng Giá (+1300 Xu).</li>
+                <li>Thắng đấu trường Solo 1v1 (+500 Xu/trận).</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- 3. GIAO DIỆN TRONG TRẬN ĐẤU (TỐI GIẢN) -->
+<div id="game-hud">
+    <!-- Cụm nút icon nhỏ gọn 1 bên -->
+    <div id="mini-utils">
+        <button class="icon-btn" id="btn-mic" title="Bật/Tắt Mic [V]" onclick="toggleMic()">🎙️</button>
+        <button class="icon-btn" id="btn-sound" title="Bật/Tắt Âm Thanh" onclick="toggleSound()">🔊</button>
+        <button class="icon-btn" title="Toàn Màn Hình" onclick="toggleFullscreen()">⛶</button>
+        <button class="icon-btn" title="Hướng Dẫn Chơi" onclick="openModal('modal-guide')">❓</button>
+        <button class="icon-btn exit" title="Thoát về Sảnh" onclick="exitToLobby()">🚪</button>
+    </div>
+
+    <div id="broadcast-banner"></div>
+
+    <!-- Khung chat góc dưới trái -->
+    <div id="chat-panel">
+        <div id="chat-logs"></div>
+        <form id="chat-form" onsubmit="sendChat(event)">
+            <input type="text" id="chat-input" placeholder="Nhập tin nhắn..." autocomplete="off">
+            <button type="submit">Gửi</button>
+        </form>
+    </div>
+
+    <!-- Thanh vũ khí sở hữu -->
+    <div id="weapon-bar"></div>
 </div>
 
 <div id="voice-streams" style="display:none;"></div>
@@ -183,9 +308,13 @@ function toggleFullscreen() {
     else document.exitFullscreen().catch(() => {});
 }
 
-// --- CHUYỂN TAB ĐĂNG NHẬP / ĐĂNG KÝ ---
+// --- QUẢN LÝ TÀI KHOẢN & SẢNH ---
+let myProfile = null;
+let catalog = { chars: {}, weapons: {} };
+let isSearchingSolo = false;
+
 function switchAuthTab(tab) {
-    document.getElementById('login-msg').innerText = "";
+    document.getElementById('auth-msg').innerText = "";
     document.getElementById('tab-login').classList.toggle('active', tab === 'login');
     document.getElementById('tab-register').classList.toggle('active', tab === 'register');
     document.getElementById('form-login').style.display = tab === 'login' ? 'block' : 'none';
@@ -209,22 +338,163 @@ function submitRegister() {
     socket.emit('register', { username, displayName, password });
 }
 
-function logoutAccount() {
-    location.reload();
-}
-
-// Tự động điền lại tên đăng nhập lần trước cho tiện
 window.addEventListener('DOMContentLoaded', () => {
-    const savedUser = localStorage.getItem('cyber_last_user');
-    if (savedUser) document.getElementById('login-user').value = savedUser;
+    const saved = localStorage.getItem('cyber_last_user');
+    if (saved) document.getElementById('login-user').value = saved;
 });
 
 socket.on('auth_err', (msg) => {
-    document.getElementById('login-msg').innerText = msg;
+    document.getElementById('auth-msg').innerText = msg;
     playSound('alert');
 });
 
-// --- HỆ THỐNG VOICE CHAT WEBRTC ---
+socket.on('lobby_enter', ({ profile, catalog: cat }) => {
+    myId = null;
+    myProfile = profile;
+    if (cat) catalog = cat;
+    isSearchingSolo = false;
+    updateSoloButtonUI();
+
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('game-hud').style.display = 'none';
+    document.getElementById('lobby-screen').style.display = 'flex';
+    refreshLobbyUI();
+});
+
+socket.on('profile_update', (profile) => {
+    myProfile = profile;
+    refreshLobbyUI();
+});
+
+socket.on('lobby_msg', ({ ok, text }) => {
+    const el = document.getElementById('lobby-toast');
+    el.style.color = ok ? '#34d399' : '#f87171';
+    el.innerText = text;
+    playSound(ok ? 'pickup' : 'alert');
+});
+
+function refreshLobbyUI() {
+    if (!myProfile) return;
+    document.getElementById('lobby-display-name').innerText = myProfile.displayName;
+    document.getElementById('lobby-username').innerText = '@' + myProfile.username;
+    document.getElementById('prof-user').innerText = '@' + myProfile.username;
+    document.getElementById('lobby-coins').innerText = myProfile.coins;
+    document.getElementById('shop-coins').innerText = myProfile.coins;
+
+    const charObj = catalog.chars[myProfile.equippedChar] || { name: 'Tân Binh', color: '#0ea5e9' };
+    const wepObj = catalog.weapons[myProfile.equippedWeapon] || { name: 'Tiểu Liên AK' };
+    document.getElementById('showcase-char-name').innerText = charObj.name;
+    document.getElementById('showcase-char-name').style.color = charObj.color;
+    document.getElementById('showcase-weapon-name').innerText = 'Vũ khí chính: ' + wepObj.name;
+
+    drawLobbyPreview(charObj.color, myProfile.equippedWeapon);
+    renderShopItems();
+}
+
+function drawLobbyPreview(color, weapon) {
+    const pCanvas = document.getElementById('preview-canvas');
+    const pCtx = pCanvas.getContext('2d');
+    pCtx.clearRect(0, 0, 140, 140);
+    pCtx.save();
+    pCtx.translate(70, 70);
+    pCtx.scale(2.2, 2.2);
+
+    pCtx.fillStyle = '#334155'; pCtx.fillRect(-17, -10, 8, 20);
+    pCtx.beginPath(); pCtx.ellipse(-2, 0, 13, 16, 0, 0, Math.PI * 2);
+    pCtx.fillStyle = color; pCtx.fill(); pCtx.strokeStyle = '#0f172a'; pCtx.lineWidth = 2; pCtx.stroke();
+
+    pCtx.fillStyle = weapon === 'minigun' ? '#facc15' : '#475569';
+    pCtx.fillRect(5, -4, 22, 8);
+
+    pCtx.beginPath(); pCtx.arc(0, 0, 10, 0, Math.PI * 2);
+    pCtx.fillStyle = '#1e293b'; pCtx.fill(); pCtx.stroke();
+    pCtx.fillStyle = '#38bdf8'; pCtx.fillRect(5, -6, 5, 12);
+    pCtx.restore();
+}
+
+function renderShopItems() {
+    const cList = document.getElementById('shop-chars-list');
+    cList.innerHTML = Object.values(catalog.chars).map(c => {
+        const owned = myProfile.ownedChars.includes(c.id);
+        const eq = myProfile.equippedChar === c.id;
+        return `
+            <div class="shop-item ${eq ? 'equipped' : ''}">
+                <div>
+                    <div style="font-weight:bold; color:${c.color}">${c.name}</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:4px;">${c.desc}</div>
+                    <div style="font-size:11px; color:#e2e8f0; margin-top:4px;">❤️ Máu: ${c.hp} | ⚡ Tốc độ: ${c.spd}</div>
+                </div>
+                <button class="btn-buy ${eq ? 'active' : (owned ? 'owned' : '')}" onclick="buyOrEquip('char', '${c.id}')">
+                    ${eq ? 'ĐANG DÙNG' : (owned ? 'TRANG BỊ' : `MUA (${c.price} XU)`)}
+                </button>
+            </div>
+        `;
+    }).join('');
+
+    const wList = document.getElementById('shop-weapons-list');
+    wList.innerHTML = Object.values(catalog.weapons).map(w => {
+        const owned = myProfile.ownedWeapons.includes(w.id);
+        const eq = myProfile.equippedWeapon === w.id;
+        return `
+            <div class="shop-item ${eq ? 'equipped' : ''}">
+                <div>
+                    <div style="font-weight:bold; color:#facc15">${w.name}</div>
+                    <div style="font-size:11px; color:#94a3b8; margin-top:4px;">${w.desc}</div>
+                </div>
+                <button class="btn-buy ${eq ? 'active' : (owned ? 'owned' : '')}" onclick="buyOrEquip('weapon', '${w.id}')">
+                    ${eq ? 'ĐANG CẦM' : (owned ? 'TRANG BỊ' : `MUA (${w.price} XU)`)}
+                </button>
+            </div>
+        `;
+    }).join('');
+}
+
+function buyOrEquip(category, itemId) {
+    socket.emit('shop_action', { category, itemId });
+}
+
+function submitChangeName() {
+    const val = document.getElementById('new-display-name').value;
+    socket.emit('change_name', val);
+    closeModal('modal-profile');
+}
+
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+function startWorldMode() {
+    initAudio();
+    socket.emit('join_world');
+}
+
+function toggleSoloQueue() {
+    initAudio();
+    if (!isSearchingSolo) socket.emit('find_solo');
+    else socket.emit('cancel_solo');
+}
+
+socket.on('solo_searching', (st) => {
+    isSearchingSolo = st;
+    updateSoloButtonUI();
+});
+
+function updateSoloButtonUI() {
+    const title = document.getElementById('solo-title');
+    const desc = document.getElementById('solo-desc');
+    if (isSearchingSolo) {
+        title.innerText = '⏳ ĐANG TÌM ĐỐI THỦ SOLO... (Bấm để hủy)';
+        desc.innerText = 'Hệ thống đang ghép cặp người chơi ngẫu nhiên vào đấu trường 1v1...';
+    } else {
+        title.innerText = '⚔️ GHÉP TRẬN SOLO (1v1)';
+        desc.innerText = 'Đấu trường tay đôi công bằng. Ai hạ gục đối thủ 3 mạng trước sẽ thắng trận và nhận +500 Xu.';
+    }
+}
+
+function exitToLobby() {
+    socket.emit('return_lobby');
+}
+
+// --- VOICE CHAT WEBRTC ---
 let localStream = null;
 let micEnabled = false;
 let forceMutedByAdmin = false;
@@ -232,11 +502,7 @@ const peers = {};
 const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
 async function toggleMic() {
-    if (forceMutedByAdmin) {
-        alert("🔇 Bạn đang bị Admin khóa Mic!");
-        return;
-    }
-
+    if (forceMutedByAdmin) return alert("🔇 Bạn đang bị Admin khóa Mic!");
     if (!localStream) {
         try {
             localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
@@ -255,37 +521,24 @@ async function toggleMic() {
         micEnabled = !micEnabled;
         localStream.getAudioTracks().forEach(t => t.enabled = micEnabled);
     }
-
     updateMicButton();
     socket.emit('voice_status', micEnabled);
 }
 
 function updateMicButton() {
     const btn = document.getElementById('btn-mic');
-    if (forceMutedByAdmin) {
-        btn.innerText = "🔇 Mic: BỊ KHÓA";
-        btn.className = "hud-btn mic-muted";
-    } else if (micEnabled) {
-        btn.innerText = "🎙️ Mic [V]: ĐANG NÓI";
-        btn.className = "hud-btn mic-on";
-    } else {
-        btn.innerText = "🎙️ Mic [V]: TẮT";
-        btn.className = "hud-btn";
-    }
+    if (forceMutedByAdmin) { btn.innerText = "🔇"; btn.className = "icon-btn mic-muted"; }
+    else if (micEnabled) { btn.innerText = "🎙️"; btn.className = "icon-btn mic-on"; }
+    else { btn.innerText = "🎙️"; btn.className = "icon-btn"; }
 }
 
 function createPeerConnection(peerId) {
     if (peers[peerId]) return peers[peerId];
     const pc = new RTCPeerConnection(rtcConfig);
     peers[peerId] = pc;
-
     if (localStream) localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
-
-    pc.onicecandidate = (event) => {
-        if (event.candidate) socket.emit('webrtc_ice', { to: peerId, candidate: event.candidate });
-    };
-
-    pc.ontrack = (event) => {
+    pc.onicecandidate = (e) => { if (e.candidate) socket.emit('webrtc_ice', { to: peerId, candidate: e.candidate }); };
+    pc.ontrack = (e) => {
         let audioEl = document.getElementById('audio_' + peerId);
         if (!audioEl) {
             audioEl = document.createElement('audio');
@@ -293,7 +546,7 @@ function createPeerConnection(peerId) {
             audioEl.autoplay = true;
             document.getElementById('voice-streams').appendChild(audioEl);
         }
-        audioEl.srcObject = event.streams[0];
+        audioEl.srcObject = e.streams[0];
     };
     return pc;
 }
@@ -319,8 +572,8 @@ socket.on('webrtc_ice', async ({ from, candidate }) => {
 });
 socket.on('peer_left', (peerId) => {
     if (peers[peerId]) { peers[peerId].close(); delete peers[peerId]; }
-    const audioEl = document.getElementById('audio_' + peerId);
-    if (audioEl) audioEl.remove();
+    const el = document.getElementById('audio_' + peerId);
+    if (el) el.remove();
 });
 socket.on('force_mute', (isMuted) => {
     forceMutedByAdmin = isMuted;
@@ -328,140 +581,156 @@ socket.on('force_mute', (isMuted) => {
     updateMicButton();
 });
 
-// --- ÂM THANH SÚNG & NỔ ---
+// --- ÂM THANH ---
 let soundEnabled = true;
 let audioCtx = null;
-
 function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
 }
-
 function toggleSound() {
     soundEnabled = !soundEnabled;
-    document.getElementById('btn-sound').innerText = soundEnabled ? "🔊 Âm Thanh: BẬT" : "🔇 Âm Thanh: TẮT";
+    document.getElementById('btn-sound').innerText = soundEnabled ? "🔊" : "🔇";
 }
-
 function playSound(type) {
     if (!soundEnabled || !audioCtx) return;
     const now = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-
-    if (type === 'rifle') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(320, now); osc.frequency.exponentialRampToValueAtTime(60, now + 0.08);
-        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-        osc.start(now); osc.stop(now + 0.08);
-    } else if (type === 'shotgun') {
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    if (type === 'rifle' || type === 'minigun') {
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(60, now + 0.07);
+        gain.gain.setValueAtTime(0.11, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+        osc.start(now); osc.stop(now + 0.07);
+    } else if (type === 'shotgun' || type === 'plasma') {
         osc.type = 'square'; osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(30, now + 0.22);
-        gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
         osc.start(now); osc.stop(now + 0.22);
     } else if (type === 'laser') {
-        osc.type = 'sine'; osc.frequency.setValueAtTime(1100, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.16);
-        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-        osc.start(now); osc.stop(now + 0.16);
-    } else if (type === 'minigun') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(420, now); osc.frequency.exponentialRampToValueAtTime(80, now + 0.06);
-        gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-        osc.start(now); osc.stop(now + 0.06);
+        osc.type = 'sine'; osc.frequency.setValueAtTime(1100, now); osc.frequency.exponentialRampToValueAtTime(220, now + 0.15);
+        gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.start(now); osc.stop(now + 0.15);
     } else if (type === 'pickup') {
         osc.type = 'sine'; osc.frequency.setValueAtTime(520, now); osc.frequency.setValueAtTime(780, now + 0.06);
-        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-        osc.start(now); osc.stop(now + 0.15);
+        gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.start(now); osc.stop(now + 0.14);
     } else if (type === 'explosion') {
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(20, now + 0.4);
-        gain.gain.setValueAtTime(0.28, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-        osc.start(now); osc.stop(now + 0.4);
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(110, now); osc.frequency.exponentialRampToValueAtTime(20, now + 0.35);
+        gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+        osc.start(now); osc.stop(now + 0.35);
     } else if (type === 'alert') {
         osc.type = 'triangle'; osc.frequency.setValueAtTime(660, now); osc.frequency.setValueAtTime(880, now + 0.12);
-        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        osc.start(now); osc.stop(now + 0.3);
+        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.start(now); osc.stop(now + 0.28);
     }
 }
 
-// --- LOGIC GAME & RENDER ---
+// --- LOGIC TRẬN ĐẤU & RENDER ---
 let myId = null;
+let currentMode = 'WORLD';
 let walls = [];
+let crates = [];
 let MAP_W = 2400;
 let MAP_H = 1800;
 let camera = { x: 0, y: 0 };
-let gameState = { players: {}, crates: [], bullets: [], boss: null };
+let gameState = { players: {}, bullets: [], bosses: [] };
+let renderPlayers = {}; // Lưu vị trí nội suy giúp di chuyển mượt
+let ownedWeaponsList = ['rifle'];
 let flashes = {};
 let particles = [];
 const keys = { up: false, down: false, left: false, right: false };
 const mouse = { x: 0, y: 0, down: false };
 
-socket.on('joined', (data) => {
+socket.on('match_start', (data) => {
     myId = data.id;
+    currentMode = data.mode;
     walls = data.walls;
+    crates = data.crates || [];
     MAP_W = data.mapW;
     MAP_H = data.mapH;
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('event-tag').style.display = data.doubleScore ? 'block' : 'none';
-    document.getElementById('profile-badge').innerText = `👤 ${data.userInfo.displayName} (@${data.userInfo.username}) | 💾 Đã lưu`;
+    ownedWeaponsList = data.ownedWeapons || ['rifle'];
+    renderPlayers = {};
 
-    if (data.hasVipGun) {
-        document.getElementById('w-4').style.display = 'block';
-        changeWeapon('minigun');
-    }
+    document.getElementById('lobby-screen').style.display = 'none';
+    document.getElementById('game-hud').style.display = 'block';
+    document.getElementById('chat-logs').innerHTML = '';
+
+    renderWeaponBar();
+    changeWeapon(myProfile ? myProfile.equippedWeapon : 'rifle');
     playSound('pickup');
+
+    if (data.mode === 'SOLO') {
+        showBanner(`⚔️ TRẬN SOLO 1v1 VỚI ${data.opponentName.toUpperCase()} BẮT ĐẦU!`);
+    }
 });
+
+socket.on('solo_end', ({ win, reason }) => {
+    alert(reason);
+    exitToLobby();
+});
+
+socket.on('crates_sync', (newCrates) => { crates = newCrates; });
 
 socket.on('kicked', (reason) => {
     myId = null;
-    document.getElementById('login-screen').style.display = 'flex';
-    document.getElementById('login-msg').innerText = reason;
-    playSound('alert');
+    document.getElementById('game-hud').style.display = 'none';
+    document.getElementById('lobby-screen').style.display = 'none';
+    document.getElementById('auth-screen').style.display = 'flex';
+    document.getElementById('auth-msg').innerText = reason;
 });
 
 socket.on('state', (s) => {
     gameState = s;
-    const sorted = Object.values(s.players).sort((a, b) => b.score - a.score);
-    document.getElementById('lb-list').innerHTML = sorted.map((p, idx) => `
-        <div class="lb-item" style="color: ${p.id === myId ? '#38bdf8' : '#fff'}">
-            <span>#${idx + 1} ${p.name} ${p.talking ? '🎙️' : ''} ${p.frozen ? '❄️' : ''}</span>
-            <b>${p.score}</b>
-        </div>
-    `).join('');
+    for (let id in s.players) {
+        const target = s.players[id];
+        if (!renderPlayers[id]) {
+            renderPlayers[id] = { ...target };
+        } else {
+            renderPlayers[id].targetX = target.x;
+            renderPlayers[id].targetY = target.y;
+            Object.assign(renderPlayers[id], {
+                name: target.name, angle: target.angle, hp: target.hp, maxHp: target.maxHp,
+                coins: target.coins, frozen: target.frozen, muted: target.muted,
+                talking: target.talking, weapon: target.weapon, color: target.color
+            });
+        }
+    }
+    for (let id in renderPlayers) {
+        if (!s.players[id]) delete renderPlayers[id];
+    }
 });
 
 socket.on('shoot_fx', (data) => {
     flashes[data.id] = 3;
-    const me = gameState.players[myId];
-    if (me && Math.hypot(data.x - me.x, data.y - me.y) < 900) playSound(data.weapon);
-});
-socket.on('hit_fx', (data) => {
-    for (let i = 0; i < 5; i++) {
-        const a = Math.random() * Math.PI * 2;
-        const spd = Math.random() * 3 + 1;
-        particles.push({ x: data.x, y: data.y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, color: data.color, life: 14 });
-    }
+    const me = renderPlayers[myId];
+    if (me && Math.hypot(data.x - me.x, data.y - me.y) < 950) playSound(data.weapon);
 });
 socket.on('kill_fx', (data) => {
-    const me = gameState.players[myId];
+    const me = renderPlayers[myId];
     if (me && Math.hypot(data.x - me.x, data.y - me.y) < 1100) playSound('explosion');
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 20; i++) {
         const a = Math.random() * Math.PI * 2;
         const spd = Math.random() * 6 + 1;
-        particles.push({ x: data.x, y: data.y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, color: i % 2 === 0 ? '#facc15' : '#ef4444', life: 28 });
+        particles.push({ x: data.x, y: data.y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, color: i % 2 === 0 ? '#facc15' : '#ef4444', life: 24 });
     }
 });
 socket.on('sfx', (data) => playSound(data.type));
-socket.on('x2_status', (st) => document.getElementById('event-tag').style.display = st ? 'block' : 'none');
 socket.on('unlock_vip', () => {
-    document.getElementById('w-4').style.display = 'block';
+    if (!ownedWeaponsList.includes('minigun')) ownedWeaponsList.push('minigun');
+    renderWeaponBar();
     changeWeapon('minigun');
-    playSound('alert');
+    showBanner('🔫 ADMIN ĐÃ CẤP SÚNG VIP MINIGUN!');
 });
-socket.on('banner', (msg) => {
+
+function showBanner(msg) {
     playSound('alert');
     const b = document.getElementById('broadcast-banner');
-    b.innerText = "📢 " + msg;
+    b.innerText = msg;
     b.style.display = 'block';
-    setTimeout(() => b.style.display = 'none', 5000);
-});
+    setTimeout(() => b.style.display = 'none', 4500);
+}
+socket.on('banner', showBanner);
+
 socket.on('chat', (data) => {
     const box = document.getElementById('chat-logs');
     const div = document.createElement('div');
@@ -478,24 +747,33 @@ function sendChat(e) {
     inp.blur();
 }
 
+function renderWeaponBar() {
+    const bar = document.getElementById('weapon-bar');
+    bar.innerHTML = ownedWeaponsList.map((wId, idx) => {
+        const wInfo = catalog.weapons[wId] || { name: wId };
+        return `<div class="w-slot" id="w-${wId}" onclick="changeWeapon('${wId}')">[${idx + 1}] ${wInfo.name}</div>`;
+    }).join('');
+}
+
 function changeWeapon(w) {
+    if (!ownedWeaponsList.includes(w)) return;
     socket.emit('switch_weapon', w);
     document.querySelectorAll('.w-slot').forEach(el => el.classList.remove('active'));
-    const map = { rifle: 'w-1', shotgun: 'w-2', laser: 'w-3', minigun: 'w-4' };
-    if (document.getElementById(map[w])) document.getElementById(map[w]).classList.add('active');
+    const el = document.getElementById('w-' + w);
+    if (el) el.classList.add('active');
 }
 
 window.addEventListener('keydown', e => {
-    if (document.activeElement.tagName === 'INPUT') return;
+    if (!myId || document.activeElement.tagName === 'INPUT') return;
     if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = true;
     if (e.code === 'KeyS' || e.code === 'ArrowDown') keys.down = true;
     if (e.code === 'KeyA' || e.code === 'ArrowLeft') keys.left = true;
     if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = true;
     if (e.code === 'KeyV') toggleMic();
-    if (e.code === 'Digit1') changeWeapon('rifle');
-    if (e.code === 'Digit2') changeWeapon('shotgun');
-    if (e.code === 'Digit3') changeWeapon('laser');
-    if (e.code === 'Digit4') changeWeapon('minigun');
+    if (e.key >= '1' && e.key <= '5') {
+        const idx = parseInt(e.key) - 1;
+        if (ownedWeaponsList[idx]) changeWeapon(ownedWeaponsList[idx]);
+    }
 });
 window.addEventListener('keyup', e => {
     if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.up = false;
@@ -504,37 +782,30 @@ window.addEventListener('keyup', e => {
     if (e.code === 'KeyD' || e.code === 'ArrowRight') keys.right = false;
 });
 window.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-window.addEventListener('mousedown', (e) => { if (e.target === canvas) { initAudio(); mouse.down = true; } });
+window.addEventListener('mousedown', (e) => { if (myId && e.target === canvas) { initAudio(); mouse.down = true; } });
 window.addEventListener('mouseup', () => mouse.down = false);
 
 setInterval(() => {
-    const me = gameState.players[myId];
+    const me = renderPlayers[myId];
     if (!me) return;
     const angle = Math.atan2((mouse.y + camera.y) - me.y, (mouse.x + camera.x) - me.x);
     socket.emit('input', { ...keys, angle });
     if (mouse.down) socket.emit('shoot');
-}, 33);
+}, 45);
 
 function drawSoldier(p) {
     ctx.save();
     ctx.translate(p.x, p.y);
 
+    // Thanh máu
+    const maxHp = p.maxHp || 100;
     ctx.fillStyle = '#1e293b'; ctx.fillRect(-20, -34, 40, 5);
-    ctx.fillStyle = p.hp > 35 ? '#22c55e' : '#ef4444';
-    ctx.fillRect(-20, -34, 40 * (p.hp / 100), 5);
+    ctx.fillStyle = (p.hp / maxHp) > 0.35 ? '#22c55e' : '#ef4444';
+    ctx.fillRect(-20, -34, 40 * Math.max(0, p.hp / maxHp), 5);
 
     ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
-    ctx.fillText(`${p.name} (${p.score})`, 0, -40);
-    
-    if (p.talking) {
-        ctx.fillStyle = '#34d399';
-        ctx.fillText('🔊 Đang nói...', 0, -55);
-    } else if (p.muted) {
-        ctx.fillStyle = '#f87171';
-        ctx.fillText('🔇 Bị khóa Mic', 0, -55);
-    }
-
-    if (p.frozen) ctx.fillText('❄️ ĐÓNG BĂNG', 0, 36);
+    ctx.fillText(p.name, 0, -40);
+    if (p.talking) { ctx.fillStyle = '#34d399'; ctx.fillText('🔊', 0, -54); }
 
     ctx.rotate(p.angle);
 
@@ -545,28 +816,16 @@ function drawSoldier(p) {
     ctx.fillStyle = p.frozen ? '#7dd3fc' : p.color;
     ctx.fill(); ctx.stroke();
 
-    if (p.weapon === 'rifle') {
-        ctx.fillStyle = '#475569'; ctx.fillRect(6, -3, 22, 6);
-        ctx.fillStyle = '#92400e'; ctx.fillRect(2, -3, 7, 6);
-    } else if (p.weapon === 'shotgun') {
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(5, -4.5, 20, 9);
-        ctx.fillStyle = '#b45309'; ctx.fillRect(12, -4.5, 7, 9);
-    } else if (p.weapon === 'laser') {
-        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(5, -4, 23, 8);
-        ctx.fillStyle = '#0284c7'; ctx.fillRect(10, -2, 16, 4);
-    } else if (p.weapon === 'minigun') {
-        ctx.fillStyle = '#facc15'; ctx.fillRect(5, -6, 24, 12);
-    }
+    if (p.weapon === 'minigun') { ctx.fillStyle = '#facc15'; ctx.fillRect(5, -6, 24, 12); }
+    else if (p.weapon === 'plasma') { ctx.fillStyle = '#c084fc'; ctx.fillRect(5, -5, 23, 10); }
+    else if (p.weapon === 'laser') { ctx.fillStyle = '#38bdf8'; ctx.fillRect(5, -4, 23, 8); }
+    else { ctx.fillStyle = '#475569'; ctx.fillRect(5, -3.5, 22, 7); }
 
     if (flashes[p.id] > 0) {
         flashes[p.id]--;
-        ctx.fillStyle = p.weapon === 'laser' ? '#38bdf8' : '#fef08a';
-        ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(40, -8); ctx.lineTo(35, 0); ctx.lineTo(40, 8); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath(); ctx.moveTo(28, 0); ctx.lineTo(38, -7); ctx.lineTo(34, 0); ctx.lineTo(38, 7); ctx.closePath(); ctx.fill();
     }
-
-    ctx.fillStyle = '#fcd34d';
-    ctx.beginPath(); ctx.arc(10, 5, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(18, -4, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
 
     ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2);
     ctx.fillStyle = '#1e293b'; ctx.fill(); ctx.stroke();
@@ -577,15 +836,14 @@ function drawSoldier(p) {
 }
 
 function drawMinimap() {
-    const mw = 180, mh = 135;
-    const mx = canvas.width - mw - 15;
-    const my = canvas.height - mh - 18;
-    const sx = mw / MAP_W;
-    const sy = mh / MAP_H;
+    const mw = 150, mh = 112;
+    const mx = canvas.width - mw - 16;
+    const my = canvas.height - mh - 16;
+    const sx = mw / MAP_W, sy = mh / MAP_H;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.8)';
-    ctx.strokeStyle = '#38bdf8';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
     ctx.lineWidth = 1.5;
     ctx.fillRect(mx, my, mw, mh);
     ctx.strokeRect(mx, my, mw, mh);
@@ -593,34 +851,34 @@ function drawMinimap() {
     ctx.fillStyle = '#475569';
     walls.forEach(w => ctx.fillRect(mx + w.x * sx, my + w.y * sy, w.w * sx, w.h * sy));
 
-    gameState.crates.forEach(c => {
-        ctx.fillStyle = c.isGold ? '#facc15' : '#10b981';
-        ctx.fillRect(mx + c.x * sx - 1.5, my + c.y * sy - 1.5, 3, 3);
-    });
-
-    if (gameState.boss) {
+    (gameState.bosses || []).forEach(b => {
         ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        ctx.arc(mx + gameState.boss.x * sx, my + gameState.boss.y * sy, 5, 0, Math.PI * 2);
-        ctx.fill();
-    }
-
-    Object.values(gameState.players).forEach(p => {
-        ctx.fillStyle = p.id === myId ? '#38bdf8' : '#f43f5e';
-        ctx.beginPath();
-        ctx.arc(mx + p.x * sx, my + p.y * sy, p.id === myId ? 3.5 : 2.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(mx + b.x * sx, my + b.y * sy, 4.5, 0, Math.PI * 2); ctx.fill();
     });
 
+    Object.values(renderPlayers).forEach(p => {
+        ctx.fillStyle = p.id === myId ? '#38bdf8' : '#f43f5e';
+        ctx.beginPath(); ctx.arc(mx + p.x * sx, my + p.y * sy, 3, 0, Math.PI * 2); ctx.fill();
+    });
     ctx.restore();
 }
 
 function render() {
     requestAnimationFrame(render);
-    ctx.fillStyle = '#0b101b';
+    if (!myId) return;
+
+    // Nội suy làm mượt chuyển động từng khung hình
+    Object.values(renderPlayers).forEach(p => {
+        if (p.targetX !== undefined) {
+            p.x += (p.targetX - p.x) * 0.35;
+            p.y += (p.targetY - p.y) * 0.35;
+        }
+    });
+
+    ctx.fillStyle = '#070b14';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    const me = gameState.players[myId];
+    const me = renderPlayers[myId];
     if (me) {
         camera.x = me.x - canvas.width / 2;
         camera.y = me.y - canvas.height / 2;
@@ -629,46 +887,42 @@ function render() {
     ctx.save();
     ctx.translate(-camera.x, -camera.y);
 
-    ctx.fillStyle = '#131b2e';
+    ctx.fillStyle = '#111827';
     ctx.fillRect(0, 0, MAP_W, MAP_H);
 
-    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
     ctx.lineWidth = 1;
     for (let x = 0; x <= MAP_W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, MAP_H); ctx.stroke(); }
     for (let y = 0; y <= MAP_H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(MAP_W, y); ctx.stroke(); }
 
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 6;
-    ctx.strokeRect(0, 0, MAP_W, MAP_H);
+    ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 5; ctx.strokeRect(0, 0, MAP_W, MAP_H);
 
     walls.forEach(w => {
         ctx.fillStyle = '#334155'; ctx.fillRect(w.x, w.y, w.w, w.h);
         ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(w.x, w.y, w.w, w.h);
     });
 
-    gameState.crates.forEach(c => {
+    crates.forEach(c => {
         ctx.fillStyle = c.isGold ? '#facc15' : '#10b981';
         ctx.fillRect(c.x - 10, c.y - 10, 20, 20);
-        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.strokeRect(c.x - 10, c.y - 10, 20, 20);
         ctx.fillStyle = '#0f172a'; ctx.font = 'bold 12px Arial'; ctx.textAlign = 'center';
         ctx.fillText(c.isGold ? '$' : '+', c.x, c.y + 4);
     });
 
-    Object.values(gameState.players).forEach(p => drawSoldier(p));
+    Object.values(renderPlayers).forEach(p => drawSoldier(p));
 
-    if (gameState.boss) {
-        const b = gameState.boss;
+    (gameState.bosses || []).forEach(b => {
         ctx.save(); ctx.translate(b.x, b.y);
         ctx.fillStyle = '#0f172a'; ctx.fillRect(-40, -52, 80, 8);
         ctx.fillStyle = '#ef4444'; ctx.fillRect(-40, -52, 80 * (b.hp / b.maxHp), 8);
-        ctx.fillStyle = '#facc15'; ctx.font = 'bold 13px Segoe UI'; ctx.textAlign = 'center';
-        ctx.fillText(`👹 BOSS CƠ KHÍ (${b.hp})`, 0, -58);
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText(`${b.name} (${b.hp})`, 0, -58);
         ctx.rotate(b.angle);
         ctx.fillStyle = '#475569'; ctx.fillRect(10, -22, 36, 10); ctx.fillRect(10, 12, 36, 10);
         ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2);
-        ctx.fillStyle = '#991b1b'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#facc15'; ctx.stroke();
+        ctx.fillStyle = b.color; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#facc15'; ctx.stroke();
         ctx.restore();
-    }
+    });
 
     gameState.bullets.forEach(b => {
         ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
@@ -678,15 +932,14 @@ function render() {
     for (let i = particles.length - 1; i >= 0; i--) {
         const pt = particles[i];
         pt.x += pt.vx; pt.y += pt.vy; pt.life--;
-        ctx.globalAlpha = pt.life / 28;
-        ctx.fillStyle = pt.color;
-        ctx.fillRect(pt.x, pt.y, 4, 4);
+        ctx.globalAlpha = pt.life / 24;
+        ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, 4, 4);
         ctx.globalAlpha = 1;
         if (pt.life <= 0) particles.splice(i, 1);
     }
 
     ctx.restore();
-    if (myId) drawMinimap();
+    drawMinimap();
 }
 render();
 </script>
